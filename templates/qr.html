@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>QR العيادة | رابط استمارة المريض</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/style.css', v=asset_v('css/style.css')) }}" rel="stylesheet">
+<script src="{{ url_for('static', filename='js/i18n.js', v=asset_v('js/i18n.js')) }}"></script>
+</head>
+<body>
+
+<header class="app-header no-print">
+  <div class="container">
+    <div class="d-flex align-items-center gap-3 py-3">
+      <div class="brand-mark"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="Clinic logo"></div>
+      <div class="flex-grow-1">
+        <h1 class="app-title mb-0">QR العيادة</h1>
+        <p class="app-subtitle mb-0 d-none d-sm-block">الكود اللي العيان يمسحه ويملا بياناته بنفسه قبل الكشف</p>
+      </div>
+      <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-light">
+        <i class="bi bi-arrow-right ms-1"></i> رجوع للوحة
+      </a>
+    </div>
+  </div>
+</header>
+
+<main class="container py-4">
+  <div id="localWarning" class="alert alert-warning no-print" style="display:none;">
+    <i class="bi bi-exclamation-triangle-fill ms-1"></i>
+    إنت فاتح الصفحة دي من عنوان محلي (localhost)، فالكود مش هيفتح عند العيان. افتح الصفحة من رابط الموقع الحقيقي بتاعك على PythonAnywhere وبعدين اطبعها.
+  </div>
+
+  <div class="row g-4 justify-content-center align-items-start">
+
+    <!-- ===== الورقة اللي بتتطبع ===== -->
+    <div class="col-lg-6">
+      <div class="qr-sheet" id="qrSheet">
+        <img class="qr-logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Clinic logo">
+        <h2 class="qr-title">عيادة الجلدية والتجميل والليزر</h2>
+        <p class="qr-lead">املا بياناتك الطبية قبل ما تدخل الكشف</p>
+        <div class="qr-box" id="qrBox" role="img" aria-label="QR code لاستمارة بيانات المريض"></div>
+        <p class="qr-steps">
+          ١) افتح كاميرا موبايلك<br>
+          ٢) وجّهها على الكود<br>
+          ٣) املا الاستمارة (دقيقتين بس)
+        </p>
+        <div class="qr-url" id="qrUrl" dir="ltr"></div>
+      </div>
+    </div>
+
+    <!-- ===== الأدوات (مش بتتطبع) ===== -->
+    <div class="col-lg-5 no-print">
+
+      <section class="card section-card mb-4">
+        <div class="card-header section-header">
+          <i class="bi bi-printer section-icon"></i> للاستقبال
+        </div>
+        <div class="card-body">
+          <p class="small text-muted mb-3">اطبع الورقة وعلّقها على باب الاستقبال أو على المكتب، عشان أي عيان لسه ما ملاش بياناته يمسح الكود وهو مستني.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-brand" id="printBtn"><i class="bi bi-printer ms-1"></i> طباعة الورقة</button>
+            <button type="button" class="btn btn-outline-brand" id="downloadBtn"><i class="bi bi-download ms-1"></i> تحميل صورة QR</button>
+            <button type="button" class="btn btn-outline-brand" id="copyLinkBtn"><i class="bi bi-link-45deg ms-1"></i> نسخ الرابط</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card section-card mb-4">
+        <div class="card-header section-header">
+          <i class="bi bi-whatsapp section-icon"></i> رسالة واتساب جاهزة (مع تأكيد الميعاد)
+        </div>
+        <div class="card-body">
+          <p class="small text-muted mb-2">ابعتها للعيان مع رسالة تأكيد الميعاد، فيملا بياناته في البيت قبل ما يجي. تقدر تعدّل النص زي ما تحب.</p>
+          <textarea class="form-control qr-message mb-2" id="waMessage" rows="5"></textarea>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-brand" id="copyMsgBtn"><i class="bi bi-clipboard ms-1"></i> نسخ الرسالة</button>
+            <button type="button" class="btn btn-warm" id="openWaBtn"><i class="bi bi-whatsapp ms-1"></i> فتح واتساب</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="small text-muted">
+        <i class="bi bi-info-circle ms-1"></i>
+        العيان اللي بيملا الاستمارة بيظهر في قايمة المرضى عندك أوتوماتيك، ومحتاج بس تفتح ملفه وتكمل جلسته.
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script src="{{ url_for('static', filename='js/qrcode.js', v=asset_v('js/qrcode.js')) }}"></script>
+<script src="{{ url_for('static', filename='js/voice.js', v=asset_v('js/voice.js')) }}"></script>
+<script>
+(function () {
+  "use strict";
+  var url = window.location.origin + "/intake";
+
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)) {
+    document.getElementById("localWarning").style.display = "block";
+  }
+
+  var qr = qrcode(0, "M");
+  qr.addData(url);
+  qr.make();
+  document.getElementById("qrBox").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+  document.getElementById("qrUrl").textContent = url;
+
+  var defaultMsg =
+    "أهلاً بحضرتك 🌿\n" +
+    "ميعادك في عيادة الجلدية والتجميل والليزر اتأكد.\n" +
+    "عشان نوفر وقتك في الكشف، من فضلك املا بياناتك الطبية من الرابط ده قبل ما تيجي (دقيقتين بس):\n" +
+    url;
+  var msgBox = document.getElementById("waMessage");
+  msgBox.value = defaultMsg;
+
+  function copyText(text, btn, okLabel) {
+    var original = btn.innerHTML;
+    function done() {
+      btn.innerHTML = '<i class="bi bi-check-lg ms-1"></i> ' + okLabel;
+      setTimeout(function () { btn.innerHTML = original; }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { window.prompt("انسخ النص ده:", text); });
+    } else {
+      window.prompt("انسخ النص ده:", text);
+    }
+  }
+
+  document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+  document.getElementById("copyLinkBtn").addEventListener("click", function () { copyText(url, this, "اتنسخ!"); });
+  document.getElementById("copyMsgBtn").addEventListener("click", function () { copyText(msgBox.value, this, "اتنسخت!"); });
+  document.getElementById("openWaBtn").addEventListener("click", function () {
+    window.open("https://wa.me/?text=" + encodeURIComponent(msgBox.value), "_blank", "noopener");
+  });
+
+  // تحميل صورة PNG عالية الدقة (بتتحفظ في الصور/التنزيلات على الجهاز)
+  document.getElementById("downloadBtn").addEventListener("click", function () {
+    var n = qr.getModuleCount(), scale = 14, margin = 4, size = (n + margin * 2) * scale;
+    var canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#000000";
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (qr.isDark(r, c)) ctx.fillRect((c + margin) * scale, (r + margin) * scale, scale, scale);
+      }
+    }
+    canvas.toBlob(function (blob) {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "clinic-intake-qr.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    }, "image/png");
+  });
+})();
+</script>
+</body>
+</html>

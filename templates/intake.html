@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>استمارة بيانات المريض | عيادة الجلدية والتجميل والليزر</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/style.css', v=asset_v('css/style.css')) }}" rel="stylesheet">
+<script src="{{ url_for('static', filename='js/i18n.js', v=asset_v('js/i18n.js')) }}"></script>
+<script src="{{ url_for('static', filename='js/dob.js', v=asset_v('js/dob.js')) }}"></script>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="container">
+    <div class="d-flex align-items-center gap-3 py-3">
+      <div class="brand-mark"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="Clinic logo"></div>
+      <div class="flex-grow-1">
+        <h1 class="app-title mb-0">عيادة الجلدية والتجميل والليزر</h1>
+        <p class="app-subtitle mb-0">استمارة بيانات المريض — من فضلك املأها قبل الكشف</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container pb-5">
+  <div class="alert alert-info-soft mt-4 mb-4">
+    <i class="bi bi-shield-check ms-1"></i>
+    بياناتك دي بتوصل مباشرة لملفك الطبي عند الدكتور، وبتتستخدم بس لمتابعة حالتك. من فضلك اكتب بياناتك صح عشان تساعد الدكتور يقيّم حالتك بدقة.
+  </div>
+
+  <div id="intakeAlert"></div>
+  <form id="intakeForm" novalidate>
+    <input type="hidden" name="lang" value="ar">
+
+    <section class="card section-card mb-4 t-personal">
+      <div class="card-header section-header">
+        <i class="bi bi-person-vcard section-icon"></i> الخطوة 1 — بياناتك الأساسية
+      </div>
+      <div class="card-body row g-3">
+        <div class="col-md-6">
+          <label class="form-label">الاسم بالكامل <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" name="name" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">رقم الموبايل (واتساب) <span class="text-danger">*</span></label>
+          <input type="tel" class="form-control" name="phone" required inputmode="tel" placeholder="01012345678">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">المدينة <span class="text-danger">*</span></label>
+          <select class="form-select" name="city" required>
+            <option value="">اختار المدينة...</option>
+            <option value="القاهرة">القاهرة</option>
+            <option value="الإسماعيلية">الإسماعيلية</option>
+          </select>
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label">تاريخ الميلاد <span class="text-danger">*</span></label>
+          <input type="date" class="form-control" name="dob" id="dobInput" required>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">السن</label>
+          <input type="text" class="form-control" id="ageDisplay" disabled placeholder="—">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">النوع</label>
+          <select class="form-select" name="gender">
+            <option value="ذكر">ذكر</option>
+            <option value="أنثى">أنثى</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">الوزن (كجم)</label>
+          <input type="number" step="0.1" min="0" class="form-control" name="weight">
+        </div>
+      </div>
+    </section>
+
+    <section class="card section-card mb-4 t-history">
+      <div class="card-header section-header">
+        <i class="bi bi-clipboard2-pulse section-icon"></i> الخطوة 2 — التاريخ المرضي (الجلدي والعام)
+      </div>
+      <div class="card-body row g-3">
+
+        <div class="col-12">
+          <label class="form-label">سبب الزيارة</label>
+          <input type="text" class="form-control" name="chief_complaint" placeholder="مثال: حبوب في الوش، بقع داكنة، رغبة في إزالة الشعر بالليزر...">
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">التدخين</label>
+          <select class="form-select" name="smoking">
+            <option value="لا">لا</option>
+            <option value="نعم">نعم</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">الحمل / الرضاعة</label>
+          <select class="form-select" name="pregnancy_status">
+            <option value="لا يوجد">لا يوجد</option>
+            <option value="حامل">حامل</option>
+            <option value="مرضعة">مرضعة</option>
+            <option value="لا ينطبق">لا ينطبق</option>
+          </select>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">نوع البشرة (لو عارف)</label>
+          <div class="visual-picker">
+            <label class="visual-picker-card">
+              <input type="radio" name="skin_type" value="">
+              <span class="vp-body"><span class="vp-icon"><i class="bi bi-question-circle"></i></span><span class="vp-label">مش عارف</span></span>
+            </label>
+            <label class="visual-picker-card">
+              <input type="radio" name="skin_type" value="عادية">
+              <span class="vp-body"><span class="vp-icon"><i class="bi bi-emoji-smile-fill"></i></span><span class="vp-label">عادية</span></span>
+            </label>
+            <label class="visual-picker-card">
+              <input type="radio" name="skin_type" value="دهنية">
+              <span class="vp-body"><span class="vp-icon"><i class="bi bi-droplet-fill"></i></span><span class="vp-label">دهنية</span></span>
+            </label>
+            <label class="visual-picker-card">
+              <input type="radio" name="skin_type" value="جافة">
+              <span class="vp-body"><span class="vp-icon"><i class="bi bi-wind"></i></span><span class="vp-label">جافة</span></span>
+            </label>
+            <label class="visual-picker-card">
+              <input type="radio" name="skin_type" value="مختلطة">
+              <span class="vp-body"><span class="vp-icon"><i class="bi bi-shuffle"></i></span><span class="vp-label">مختلطة</span></span>
+            </label>
+            <label class="visual-picker-card">
+              <input type="radio" name="skin_type" value="حساسة">
+              <span class="vp-body"><span class="vp-icon"><i class="bi bi-shield-exclamation"></i></span><span class="vp-label">حساسة</span></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">هل عندك أي من الأمراض الجلدية دي؟</label>
+          <div class="checkbox-grid" data-group="known_skin_diseases">
+            <div class="form-check"><input class="form-check-input" type="checkbox" value="حب شباب"><label class="form-check-label">حب شباب</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" value="أكزيما"><label class="form-check-label">أكزيما</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" value="صدفية"><label class="form-check-label">صدفية</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" value="بهاق"><label class="form-check-label">بهاق</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" value="وردية (Rosacea)"><label class="form-check-label">وردية (Rosacea)</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" value="كلف (Melasma)"><label class="form-check-label">كلف (Melasma)</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" value="حساسية جلد"><label class="form-check-label">حساسية جلد</label></div>
+          </div>
+          <input type="text" class="form-control mt-2" data-group-other="known_skin_diseases" placeholder="حاجة تانية مش موجودة فوق؟">
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">حساسية من أدوية أو منتجات معينة</label>
+          <textarea class="form-control" name="allergies" rows="2" placeholder="مثال: حساسية من البنسلين، أو من كريم معين..."></textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">أدوية بتاخدها بشكل مستمر دلوقتي</label>
+          <textarea class="form-control" name="current_medications" rows="2"></textarea>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">هل عندك أي من الأمراض المزمنة دي؟</label>
+          <div class="checkbox-grid" data-group="chronic_diseases">
+            <div class="form-check"><input class="form-check-input" type="checkbox" value="سكر"><label class="form-check-label">سكر</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" value="ضغط"><label class="form-check-label">ضغط</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" value="الغدة الدرقية"><label class="form-check-label">الغدة الدرقية</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" value="أمراض مناعية"><label class="form-check-label">أمراض مناعية</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" value="مشاكل تجلط الدم"><label class="form-check-label">مشاكل تجلط الدم</label></div>
+          </div>
+          <input type="text" class="form-control mt-2" data-group-other="chronic_diseases" placeholder="حاجة تانية مش موجودة فوق؟">
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">في حد في عيلتك عنده نفس المشكلة أو أمراض جلدية وراثية؟</label>
+          <textarea class="form-control" name="family_history" rows="2"></textarea>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">بتعمل ندبة بارزة (كيلويد) لو اتجرحت؟</label>
+          <select class="form-select" name="keloid_tendency">
+            <option value="لا">لا</option>
+            <option value="نعم">نعم</option>
+            <option value="مش متأكد">مش متأكد</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">بتستخدم واقي شمس؟</label>
+          <select class="form-select" name="sunscreen_use">
+            <option value="لا">لا</option>
+            <option value="أحيانًا">أحيانًا</option>
+            <option value="بانتظام">بانتظام</option>
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">بتتعرض للشمس كتير بسبب شغلك أو حياتك اليومية؟</label>
+          <input type="text" class="form-control" name="sun_exposure" placeholder="مثال: تعرض يومي طويل بسبب طبيعة الشغل">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">عملت عمليات أو اتعرضت لجروح جلدية قبل كده؟</label>
+          <input type="text" class="form-control" name="previous_skin_surgeries">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label">استخدمت دواء Isotretinoin (Accutane) قبل كده؟</label>
+          <select class="form-select" name="isotretinoin_use" id="isotretinoinSelect">
+            <option value="لا">لا</option>
+            <option value="نعم">نعم</option>
+          </select>
+        </div>
+        <div class="col-md-4" id="isotretinoinDateWrap" style="display:none;">
+          <label class="form-label">آخر مرة استخدمته فيها (تقريبًا)</label>
+          <input type="date" class="form-control" name="isotretinoin_last_date">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">بتاخد أدوية بتحسسك من الشمس؟</label>
+          <input type="text" class="form-control" name="photosensitizing_meds">
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">روتين العناية ببشرتك دلوقتي (لو عندك)</label>
+          <textarea class="form-control" name="skincare_routine" rows="2" placeholder="مثال: بتستخدم Retinoid بالليل، أو أحماض تقشير..."></textarea>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">فصيلة الدم (لو عارفها)</label>
+          <select class="form-select" name="blood_type">
+            <option value="">مش عارف</option>
+            <option>A+</option><option>A-</option>
+            <option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option>
+            <option>O+</option><option>O-</option>
+          </select>
+        </div>
+        <div class="col-md-9">
+          <label class="form-label">حساسية من التخدير الموضعي (بنج موضعي)؟</label>
+          <input type="text" class="form-control" name="local_anesthesia_allergy" placeholder="لو حصلت قبل كده، اكتب التفاصيل">
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">سبق وطلعتلك حبوب/تقرحات فيروسية حوالين الفم (هربس)؟</label>
+          <select class="form-select" name="herpes_history">
+            <option value="لا">لا</option>
+            <option value="نعم">نعم</option>
+            <option value="مش متأكد">مش متأكد</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">تاريخ شخصي أو عائلي لسرطان الجلد؟</label>
+          <input type="text" class="form-control" name="skin_cancer_history" placeholder="لا / نعم — تفاصيل لو حابب">
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">عملت عمليات تجميل أو حقن (بوتوكس/فيلر/ليزر) عند دكتور تاني قبل كده؟</label>
+          <textarea class="form-control" name="prior_cosmetic_procedures_elsewhere" rows="2"></textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">بتستخدم دلوقتي مستحضرات تفتيح أو تقشير قوية؟</label>
+          <textarea class="form-control" name="strong_skincare_current_use" rows="2" placeholder="مثال: هيدروكينون، أحماض تقشير قوية"></textarea>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="card section-card mb-4 t-laserhist">
+      <div class="card-header section-header">
+        <i class="bi bi-lightning-charge-fill section-icon"></i> الخطوة 3 — خبرة سابقة بالليزر
+      </div>
+      <div class="card-body row g-3">
+        <div class="col-md-4">
+          <label class="form-label">هل سبق وعملت جلسات ليزر قبل كده؟</label>
+          <select class="form-select" name="prior_laser_experience">
+            <option value="لا">لا</option>
+            <option value="نعم">نعم</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">لو نعم، في أي منطقة؟</label>
+          <input type="text" class="form-control" name="prior_laser_area" placeholder="مثال: تحت الإبط، الوش...">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">حصل معاك أي أعراض أو مشاكل بعد الجلسات؟</label>
+          <input type="text" class="form-control" name="prior_laser_side_effects" placeholder="مثال: احمرار طويل، تصبغات...">
+        </div>
+      </div>
+    </section>
+
+    <section class="ig-gate mb-3" id="igGate" style="display:none;">
+      <div class="ig-gate-title"><i class="bi bi-instagram ms-1"></i> خطوة أخيرة قبل الإرسال</div>
+      <div class="small mb-2">تابع حساب الدكتور على إنستجرام عشان توصلك عروضنا ونصايح العناية بالبشرة، وبعدها زرار الإرسال هيشتغل.</div>
+      <a class="link-btn ig" id="igGateLink" href="#" target="_blank" rel="noopener"><i class="bi bi-instagram"></i> تابعنا على إنستجرام</a>
+      <div class="small mt-2 ig-gate-state" id="igGateState">دوس على الزرار، وبعد ما تتابعنا ارجع هنا وكمّل.</div>
+    </section>
+
+    <div class="d-flex justify-content-end gap-2 mb-5">
+      <button type="submit" class="btn btn-brand px-4" id="intakeSubmit">
+        <i class="bi bi-send-check ms-1"></i> إرسال البيانات
+      </button>
+    </div>
+  </form>
+</main>
+
+<footer class="text-center text-muted small py-4">
+  بياناتك محفوظة وبتتشاف من الدكتور بس.
+</footer>
+
+<script>
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str == null ? "" : String(str);
+  return div.innerHTML;
+}
+
+function showAlert(container, message, type = "danger") {
+  container.innerHTML = `
+    <div class="alert alert-${type} d-flex align-items-center gap-2" role="alert">
+      <i class="bi ${type === "danger" ? "bi-exclamation-triangle-fill" : "bi-check-circle-fill"}"></i>
+      <div>${message}</div>
+    </div>`;
+}
+
+function collectCheckboxGroup(root, groupName) {
+  const boxes = root.querySelectorAll(`.checkbox-grid[data-group="${groupName}"] input[type=checkbox]:checked`);
+  const values = Array.from(boxes).map((b) => b.value);
+  const otherInput = root.querySelector(`[data-group-other="${groupName}"]`);
+  if (otherInput && otherInput.value.trim()) {
+    values.push(otherInput.value.trim());
+  }
+  return values.join("، ");
+}
+
+const dobInput = document.getElementById("dobInput");
+const ageDisplay = document.getElementById("ageDisplay");
+function calcAgeFromDob(dobStr) {
+  if (!dobStr) return "";
+  const dob = new Date(dobStr);
+  if (Number.isNaN(dob.getTime())) return "";
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  const m = today.getMonth() - dob.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+  return age >= 0 ? `${age} سنة` : "";
+}
+if (dobInput) {
+  dobInput.addEventListener("change", () => {
+    ageDisplay.value = calcAgeFromDob(dobInput.value) || "—";
+  });
+}
+
+const isotretinoinSelect = document.getElementById("isotretinoinSelect");
+const isotretinoinDateWrap = document.getElementById("isotretinoinDateWrap");
+if (isotretinoinSelect) {
+  isotretinoinSelect.addEventListener("change", () => {
+    isotretinoinDateWrap.style.display = isotretinoinSelect.value === "نعم" ? "block" : "none";
+  });
+}
+
+const intakeForm = document.getElementById("intakeForm");
+const intakeAlert = document.getElementById("intakeAlert");
+
+// ---- حفظ تلقائي للمسودة على نفس الجهاز: لو العيان قفل الصفحة بالغلط يلاقي اللي كتبه ----
+const DRAFT_KEY = "intakeDraft_v1";
+function saveDraft() {
+  try {
+    const d = {};
+    Array.from(intakeForm.elements).forEach((el) => {
+      if (!el.name || el.type === "file" || el.type === "password") return;
+      if (el.type === "checkbox") { (d[el.name] = d[el.name] || []); if (el.checked) d[el.name].push(el.value); }
+      else if (el.type === "radio") { if (el.checked) d[el.name] = el.value; }
+      else d[el.name] = el.value;
+    });
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+  } catch (_) { /* التخزين مش متاح */ }
+}
+function restoreDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+    if (!d) return;
+    let restored = false;
+    Array.from(intakeForm.elements).forEach((el) => {
+      if (!el.name || !(el.name in d) || el.type === "file") return;
+      if (el.type === "checkbox") { el.checked = (d[el.name] || []).includes(el.value); }
+      else if (el.type === "radio") { el.checked = d[el.name] === el.value; }
+      else if (d[el.name]) { el.value = d[el.name]; }
+      if ((el.type === "checkbox" || el.type === "radio") ? el.checked : d[el.name]) restored = true;
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    if (restored) {
+      intakeAlert.innerHTML = `<div class="alert alert-info py-2 small"><i class="bi bi-clock-history ms-1"></i> رجّعنالك البيانات اللي كنت كاتبها قبل كده. كمّل من عند ما وقفت.</div>`;
+    }
+  } catch (_) { /* ignore */ }
+}
+intakeForm.addEventListener("input", saveDraft);
+intakeForm.addEventListener("change", saveDraft);
+restoreDraft();
+// ---- خطوة إجبارية: متابعة إنستجرام قبل الإرسال (مش بنقدر نتأكد من المتابعة نفسها، بس العيان لازم يفتح الحساب)
+(async function setupIgGate() {
+  const gate = document.getElementById("igGate"), link = document.getElementById("igGateLink"), state = document.getElementById("igGateState");
+  const sbtn = intakeForm.querySelector('button[type="submit"]');
+  try {
+    const L = await (await fetch("/api/public/links")).json();
+    if (!/^https?:\/\//i.test(L.instagram || "")) return;
+    link.href = L.instagram;
+    gate.style.display = "block";
+    sbtn.disabled = true; sbtn.classList.add("is-gated");
+    link.addEventListener("click", () => {
+      igFollowed = true;
+      setTimeout(() => {
+        sbtn.disabled = false; sbtn.classList.remove("is-gated");
+        gate.classList.add("is-done");
+        state.innerHTML = '<i class="bi bi-check-circle-fill"></i> تمام، تقدر تبعت البيانات دلوقتي.';
+      }, 600);
+    });
+  } catch (_) { /* لو مفيش لينك أو حصلت مشكلة: مفيش إجبار */ }
+})();
+let igFollowed = false;
+intakeForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  intakeAlert.innerHTML = "";
+
+  const formData = new FormData(intakeForm);
+  const payload = Object.fromEntries(formData.entries());
+  payload.known_skin_diseases = collectCheckboxGroup(intakeForm, "known_skin_diseases");
+  payload.chronic_diseases = collectCheckboxGroup(intakeForm, "chronic_diseases");
+
+  const submitBtn = intakeForm.querySelector('button[type="submit"]');
+  if (document.getElementById("igGate").style.display !== "none" && !igFollowed) {
+    showAlert(intakeAlert, "من فضلك دوس على «تابعنا على إنستجرام» الأول وبعدها ابعت البيانات.");
+    return;
+  }
+  submitBtn.disabled = true;
+
+  try {
+    const res = await fetch("/api/public/intake", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "حصل خطأ غير متوقع");
+
+    try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
+    intakeForm.removeEventListener("input", saveDraft);
+    intakeForm.removeEventListener("change", saveDraft);
+    intakeForm.style.display = "none";
+    intakeAlert.innerHTML = `
+      <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-check-circle-fill"></i>
+        <div>${escapeHtml(data.message || "تم إرسال بياناتك بنجاح، شكرًا ليك.")}</div>
+      </div>
+      ${data.id ? `
+      <div class="text-center" style="background:var(--brand-soft); border:1px solid var(--line); border-radius:10px; padding:1rem; margin-top:0.5rem;">
+        <div class="small" style="color:var(--brand-dark); font-weight:700;">رقم ملفك</div>
+        <div style="font-family:'Cairo',sans-serif; font-weight:900; font-size:1.5rem; color:var(--brand-dark); letter-spacing:1px;">${escapeHtml(data.id)}</div>
+        <div class="small text-muted mt-1">احتفظ بالرقم ده — يسهّل عليك وعلينا لو جيت زيارة تانية.</div>
+      </div>` : ""}
+      <div id="afterLinks" class="after-links"></div>
+    `;
+    try {
+      const L = await (await fetch("/api/public/links")).json();
+      const box = document.getElementById("afterLinks");
+      const safe = (u) => /^https?:\/\//i.test(u || "") ? u : "";
+      let h = "";
+      if (safe(L.instagram)) h += `<a class="link-btn ig" href="${escapeHtml(safe(L.instagram))}" target="_blank" rel="noopener"><i class="bi bi-instagram"></i> تابعنا على إنستجرام</a>`;
+      if (h && box) box.innerHTML = `<div class="small text-muted text-center mb-2">خليك على تواصل معانا 💬</div>` + h;
+    } catch (_) {}
+  } catch (err) {
+    showAlert(intakeAlert, escapeHtml(err.message));
+    submitBtn.disabled = false;
+  }
+});
+</script>
+
+</body>
+</html>

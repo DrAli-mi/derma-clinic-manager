@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#8A0B20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="العيادة">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='img/logo.png') }}">
+<title>عيادة الجلدية والتجميل والليزر | الملف الطبي</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/style.css', v=asset_v('css/style.css')) }}" rel="stylesheet">
+<script src="{{ url_for('static', filename='js/i18n.js', v=asset_v('js/i18n.js')) }}"></script>
+<script src="{{ url_for('static', filename='js/dob.js', v=asset_v('js/dob.js')) }}"></script>
+</head>
+<body data-ai-fab="1" data-claude-url="{{ claude_url }}">
+
+<header class="app-header">
+  <div class="container">
+    <div class="d-flex align-items-center gap-3 py-3">
+      <div class="brand-mark"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="Clinic logo"></div>
+      <div class="flex-grow-1">
+        <h1 class="app-title mb-0">عيادة الجلدية والتجميل والليزر</h1>
+        <p class="app-subtitle mb-0 d-none d-sm-block">الملف الطبي الموحّد للمريض — تاريخ كامل، ما ينسيش تاني</p>
+      </div>
+      <div class="header-actions d-flex gap-2 flex-shrink-0">
+        <button type="button" class="btn btn-sm btn-outline-light" id="copyIntakeLinkBtn" title="نسخ رابط استمارة المريض عشان تبعتهولهم">
+          <i class="bi bi-link-45deg ms-1"></i><span class="d-none d-md-inline"> رابط للمريض</span>
+        </button>
+        <a href="{{ url_for('qr_page') }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-light" title="صفحة QR جاهزة للطباعة ورسالة واتساب">
+          <i class="bi bi-qr-code ms-1"></i><span class="d-none d-md-inline"> QR للعيادة</span>
+        </a>
+        <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-light" title="تسجيل خروج">
+          <i class="bi bi-box-arrow-right ms-1"></i><span class="d-none d-md-inline"> خروج</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container pb-5">
+
+  <ul class="nav nav-pills main-tabs mb-4" id="mainTab" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active" id="dashboard-tab" data-bs-toggle="pill" data-bs-target="#dashboard-pane"
+              type="button" role="tab">
+        <i class="bi bi-speedometer2 ms-1"></i> لوحة المتابعة
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="new-patient-tab" data-bs-toggle="pill" data-bs-target="#new-patient-pane"
+              type="button" role="tab">
+        <i class="bi bi-person-plus-fill ms-1"></i> تسجيل مريض جديد
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="patient-file-tab" data-bs-toggle="pill" data-bs-target="#patient-file-pane"
+              type="button" role="tab">
+        <i class="bi bi-folder2-open ms-1"></i> ملف مريض (بحث ومتابعة)
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="laser-overview-tab" data-bs-toggle="pill" data-bs-target="#laser-overview-pane"
+              type="button" role="tab">
+        <i class="bi bi-lightning-charge-fill ms-1"></i> كل جلسات الليزر
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content" id="mainTabContent">
+
+    <!-- ======================= PANE 0 : DASHBOARD ======================= -->
+    <div class="tab-pane fade show active" id="dashboard-pane" role="tabpanel">
+
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h5 class="fw-bold mb-0 page-title">نظرة سريعة على العيادة</h5>
+        <div class="d-flex gap-2 align-items-center">
+          <button class="btn btn-sm btn-outline-brand" id="refreshDashboardBtn"><i class="bi bi-arrow-clockwise ms-1"></i> تحديث</button>
+          <a class="btn btn-sm btn-outline-brand" href="/api/patients/export.xlsx"><i class="bi bi-file-earmark-excel ms-1"></i> <span class="d-none d-sm-inline">تصدير</span> Excel</a>
+          <a class="btn btn-sm btn-brand js-backup-btn" href="/api/backup.zip"><i class="bi bi-shield-check ms-1"></i> نسخة احتياطية</a>
+        </div>
+      </div>
+
+      <div id="backupWarning"></div>
+
+      <div class="row g-2 g-md-3 mb-3 stat-strip">
+        <div class="col-6 col-md-3">
+          <div class="stat-tile">
+            <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+            <div class="stat-value" id="statTotalPatients">—</div>
+            <div class="stat-label">إجمالي المرضى</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-tile">
+            <div class="stat-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+            <div class="stat-value" id="statLaserThisMonth">—</div>
+            <div class="stat-label">جلسات ليزر هذا الشهر</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-tile">
+            <div class="stat-icon"><i class="bi bi-cake2-fill"></i></div>
+            <div class="stat-value" id="statBirthdays">—</div>
+            <div class="stat-label">أعياد ميلاد خلال شهر</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-tile">
+            <div class="stat-icon"><i class="bi bi-calendar2-check-fill"></i></div>
+            <div class="stat-value" id="statUpcomingLaser">—</div>
+            <div class="stat-label">جلسات ليزر قادمة (٣٠ يوم)</div>
+          </div>
+        </div>
+      </div>
+
+
+      <div class="d-flex justify-content-end mb-2 no-print">
+        <label class="form-check form-switch small mb-0 sent-toggle"><input class="form-check-input ms-2" type="checkbox" id="showSentToggle"> <span class="form-check-label">إظهار الرسائل اللي اتبعتت</span></label>
+      </div>
+
+      <div class="dash-grid">
+        <div class="dash-main">
+      <section class="card section-card mb-3 today-card t-today">
+        <div class="card-header section-header">
+          <i class="bi bi-person-check-fill section-icon"></i> عيانين النهاردة
+          <span class="small text-muted me-2">(اللي ميعاد جلستهم النهاردة — دوس «ابدأ الجلسة» والفورم يتجهز لوحده)</span>
+        </div>
+        <div class="card-body">
+          <div id="todayList"><div class="text-muted small py-2">جاري التحميل...</div></div>
+        </div>
+      </section>
+      <section class="card section-card mb-3 t-followups">
+        <div class="card-header section-header">
+          <i class="bi bi-calendar-check section-icon"></i> متابعات وحجوزات
+          <span class="small text-muted me-2">(أي إجراء اتحجز: تقشير، بوتوكس، متابعة... — بتظهر هنا ومعاها زرار الرسالة)</span>
+        </div>
+        <div class="card-body">
+          <div id="followupsList"><div class="text-muted small py-2">جاري التحميل...</div></div>
+        </div>
+      </section>
+      <section class="card section-card mb-3 t-overdue">
+        <div class="card-header section-header">
+          <i class="bi bi-hourglass-split section-icon"></i> اتأخروا عن ميعادهم
+          <span class="small text-muted me-2">(ميعاد جلستهم عدّى ومرجعوش — آخر ٤ شهور)</span>
+        </div>
+        <div class="card-body">
+          <div id="overdueList"><div class="text-muted small py-2">جاري التحميل...</div></div>
+        </div>
+      </section>
+          <section class="card section-card mb-3 t-upcoming">
+            <div class="card-header section-header">
+              <i class="bi bi-calendar2-check-fill section-icon"></i> جلسات ليزر قادمة (خلال ٣٠ يوم)
+            </div>
+            <div class="card-body">
+              <div id="upcomingLaserList"><div class="text-muted small py-2">جاري التحميل...</div></div>
+            </div>
+          </section>
+        </div>
+        <div class="dash-side">
+      <section class="card section-card mb-3 t-iso">
+        <div class="card-header section-header">
+          <i class="bi bi-capsule-pill section-icon"></i> ماشيين على الإيزوتريتينوين
+          <span class="small text-muted me-2">(روكتان / نيتلوك — متابعة كل شهر وميعاد الإيقاف المتوقع)</span>
+        </div>
+        <div class="card-body">
+          <div id="isoList"><div class="text-muted small py-2">جاري التحميل...</div></div>
+        </div>
+      </section>
+      <section class="card section-card mb-3 t-pending">
+        <div class="card-header section-header">
+          <i class="bi bi-send-check-fill section-icon"></i> تعليمات لسه ما اتبعتتش
+          <span class="small text-muted me-2">(آخر ٣ أيام — دوس «تم الإرسال» بعد ما تبعتها وهتختفي)</span>
+        </div>
+        <div class="card-body">
+          <div id="pendingAfterList"><div class="text-muted small py-2">جاري التحميل...</div></div>
+        </div>
+      </section>
+      <section class="card section-card mb-3 t-recent">
+        <div class="card-header section-header">
+          <i class="bi bi-person-plus-fill section-icon"></i> آخر المسجلين
+          <span class="small text-muted me-2">(بتاريخ وساعة التسجيل)</span>
+        </div>
+        <div class="card-body">
+          <div id="recentList"><div class="text-muted small py-2">جاري التحميل...</div></div>
+        </div>
+      </section>
+          <section class="card section-card mb-3 t-bday">
+            <div class="card-header section-header">
+              <i class="bi bi-cake2-fill section-icon"></i> أعياد ميلاد قريبة (خلال ٣٠ يوم)
+            </div>
+            <div class="card-body">
+              <div id="birthdaysList"><div class="text-muted small py-2">جاري التحميل...</div></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <details class="card section-card settings-card no-print">
+        <summary class="section-header"><i class="bi bi-gear section-icon"></i> إعدادات (رابط إنستجرام ورابط Claude)</summary>
+        <div class="card-body">
+          <div class="small mb-2 text-muted">العيان لازم يضغط «تابعنا» قبل ما يبعت الاستمارة. سيب الخانة فاضية لو مش عايز الخطوة دي.</div>
+          <div class="row g-3 align-items-end">
+            <div class="col-md-9"><label class="form-label">رابط حساب إنستجرام</label><input type="url" dir="ltr" class="form-control" id="linkInstagram" placeholder="https://instagram.com/..."></div>
+            <div class="col-md-9"><label class="form-label">رابط استشارة Claude (بيتفتح جلسة جديدة كل مرة)</label><input type="url" dir="ltr" class="form-control" id="linkClaude" placeholder="https://claude.ai/new"></div>
+            <div class="col-md-3"><button type="button" class="btn btn-brand w-100" id="saveLinksBtn"><i class="bi bi-save2 ms-1"></i> حفظ</button></div>
+          </div>
+        </div>
+      </details>
+
+    </div>
+
+    <!-- ======================= PANE 1 : NEW PATIENT ======================= -->
+    <div class="tab-pane fade" id="new-patient-pane" role="tabpanel">
+      <form id="newPatientForm" novalidate>
+
+        <div id="newPatientAlert"></div>
+
+        <!-- Section: Patient Info -->
+        <section class="card section-card mb-4">
+          <div class="card-header section-header">
+            <i class="bi bi-person-vcard section-icon"></i> بيانات المريض الأساسية
+          </div>
+          <div class="card-body row g-3">
+            <div class="col-md-4">
+              <label class="form-label">رقم الملف (ID) <span class="text-muted small">— اختياري</span></label>
+              <input type="text" class="form-control" name="id" placeholder="سيبها فاضية ليتولّد رقم تلقائي">
+              <div class="form-text">لو عندك رقم ملف قديم اكتبه هنا، أو سيبها فاضية وهيتولد أوتوماتيك.</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">اسم المريض <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="name" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">رقم الموبايل <span class="text-danger">*</span></label>
+              <input type="tel" class="form-control" name="phone" required inputmode="tel" placeholder="01012345678">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">المدينة <span class="text-danger">*</span></label>
+              <select class="form-select" name="city" required>
+                <option value="">اختار المدينة...</option>
+                <option value="القاهرة">القاهرة</option>
+                <option value="الإسماعيلية">الإسماعيلية</option>
+              </select>
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label">تاريخ الميلاد <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" name="dob" id="dobInput" required>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">السن</label>
+              <input type="text" class="form-control" id="ageDisplay" disabled placeholder="—">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">النوع</label>
+              <select class="form-select" name="gender">
+                <option value="ذكر">ذكر</option>
+                <option value="أنثى">أنثى</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">الوزن (كجم)</label>
+              <input type="number" step="0.1" min="0" class="form-control" name="weight">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">لغة رسائل العيان</label>
+              <select class="form-select" name="lang"><option value="ar">عربي</option><option value="en">English</option></select>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section: Dermatology & Medical History -->
+        <section class="card section-card mb-4">
+          <div class="card-header section-header">
+            <i class="bi bi-clipboard2-pulse section-icon"></i> التاريخ المرضي الجلدي والعام
+          </div>
+          <div class="card-body row g-3">
+
+            <div class="col-12">
+              <label class="form-label">سبب الزيارة الأساسي</label>
+              <input type="text" class="form-control" name="chief_complaint" placeholder="مثال: حبوب في الوش، بقع داكنة، رغبة في إزالة الشعر بالليزر...">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">التدخين</label>
+              <select class="form-select" name="smoking">
+                <option value="لا">لا</option>
+                <option value="نعم">نعم</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">الحمل / الرضاعة</label>
+              <select class="form-select" name="pregnancy_status">
+                <option value="لا يوجد">لا يوجد</option>
+                <option value="حامل">حامل</option>
+                <option value="مرضعة">مرضعة</option>
+                <option value="لا ينطبق">لا ينطبق</option>
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">نوع البشرة</label>
+              <div class="visual-picker">
+                <label class="visual-picker-card">
+                  <input type="radio" name="skin_type" value="">
+                  <span class="vp-body"><span class="vp-icon"><i class="bi bi-question-circle"></i></span><span class="vp-label">غير محدد</span></span>
+                </label>
+                <label class="visual-picker-card">
+                  <input type="radio" name="skin_type" value="عادية">
+                  <span class="vp-body"><span class="vp-icon"><i class="bi bi-emoji-smile-fill"></i></span><span class="vp-label">عادية</span></span>
+                </label>
+                <label class="visual-picker-card">
+                  <input type="radio" name="skin_type" value="دهنية">
+                  <span class="vp-body"><span class="vp-icon"><i class="bi bi-droplet-fill"></i></span><span class="vp-label">دهنية</span></span>
+                </label>
+                <label class="visual-picker-card">
+                  <input type="radio" name="skin_type" value="جافة">
+                  <span class="vp-body"><span class="vp-icon"><i class="bi bi-wind"></i></span><span class="vp-label">جافة</span></span>
+                </label>
+                <label class="visual-picker-card">
+                  <input type="radio" name="skin_type" value="مختلطة">
+                  <span class="vp-body"><span class="vp-icon"><i class="bi bi-shuffle"></i></span><span class="vp-label">مختلطة</span></span>
+                </label>
+                <label class="visual-picker-card">
+                  <input type="radio" name="skin_type" value="حساسة">
+                  <span class="vp-body"><span class="vp-icon"><i class="bi bi-shield-exclamation"></i></span><span class="vp-label">حساسة</span></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">أمراض جلدية معروفة</label>
+              <div class="checkbox-grid" data-group="known_skin_diseases">
+                <div class="form-check"><input class="form-check-input" type="checkbox" value="حب شباب"><label class="form-check-label">حب شباب</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" value="أكزيما"><label class="form-check-label">أكزيما</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" value="صدفية"><label class="form-check-label">صدفية</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" value="بهاق"><label class="form-check-label">بهاق</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" value="وردية (Rosacea)"><label class="form-check-label">وردية (Rosacea)</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" value="كلف (Melasma)"><label class="form-check-label">كلف (Melasma)</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" value="حساسية جلد"><label class="form-check-label">حساسية جلد</label></div>
+              </div>
+              <input type="text" class="form-control mt-2" data-group-other="known_skin_diseases" placeholder="أمراض جلدية تانية (لو موجودة)">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">الحساسية من أدوية أو منتجات</label>
+              <textarea class="form-control" name="allergies" rows="2" placeholder="مثال: حساسية من البنسلين، أو من كريم معين..."></textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">الأدوية الحالية المستمرة</label>
+              <textarea class="form-control" name="current_medications" rows="2"></textarea>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">أمراض مزمنة</label>
+              <div class="checkbox-grid" data-group="chronic_diseases">
+                <div class="form-check"><input class="form-check-input" type="checkbox" value="سكر"><label class="form-check-label">سكر</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" value="ضغط"><label class="form-check-label">ضغط</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" value="الغدة الدرقية"><label class="form-check-label">الغدة الدرقية</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" value="أمراض مناعية"><label class="form-check-label">أمراض مناعية</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" value="مشاكل تجلط الدم"><label class="form-check-label">مشاكل تجلط الدم</label></div>
+              </div>
+              <input type="text" class="form-control mt-2" data-group-other="chronic_diseases" placeholder="أمراض مزمنة تانية (لو موجودة)">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">تاريخ العائلة المرضي</label>
+              <textarea class="form-control" name="family_history" rows="2" placeholder="هل في حد في العيلة عنده نفس المشكلة أو أمراض جلدية وراثية؟"></textarea>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">الميل لتكوين الكيلويد (Keloid)</label>
+              <select class="form-select" name="keloid_tendency">
+                <option value="لا">لا</option>
+                <option value="نعم">نعم</option>
+                <option value="مش متأكد">مش متأكد</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">استخدام واقي شمس</label>
+              <select class="form-select" name="sunscreen_use">
+                <option value="لا">لا</option>
+                <option value="أحيانًا">أحيانًا</option>
+                <option value="بانتظام">بانتظام</option>
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">التعرض للشمس (طبيعة العمل/الحياة)</label>
+              <input type="text" class="form-control" name="sun_exposure" placeholder="مثال: تعرض يومي طويل بسبب طبيعة الشغل">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">عمليات أو جروح جلدية سابقة</label>
+              <input type="text" class="form-control" name="previous_skin_surgeries">
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">استخدام Isotretinoin (Accutane) من قبل؟</label>
+              <select class="form-select" name="isotretinoin_use" id="isotretinoinSelect">
+                <option value="لا">لا</option>
+                <option value="نعم">نعم</option>
+              </select>
+            </div>
+            <div class="col-md-4" id="isotretinoinDateWrap" style="display:none;">
+              <label class="form-label">تاريخ آخر استخدام</label>
+              <input type="date" class="form-control" name="isotretinoin_last_date">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">أدوية بتحسس من الشمس</label>
+              <input type="text" class="form-control" name="photosensitizing_meds">
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">روتين العناية بالبشرة الحالي</label>
+              <textarea class="form-control" name="skincare_routine" rows="2" placeholder="مثال: بيستخدم Retinoid بالليل، أو أحماض تقشير..."></textarea>
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label">فصيلة الدم</label>
+              <select class="form-select" name="blood_type">
+                <option value="">غير معروفة</option>
+                <option>A+</option><option>A-</option>
+                <option>B+</option><option>B-</option>
+                <option>AB+</option><option>AB-</option>
+                <option>O+</option><option>O-</option>
+              </select>
+            </div>
+            <div class="col-md-9">
+              <label class="form-label">حساسية من التخدير الموضعي (Local Anesthesia)</label>
+              <input type="text" class="form-control" name="local_anesthesia_allergy" placeholder="مهم قبل أي إجراء بيستخدم بنج موضعي">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">تاريخ إصابة بهربس / حبوب فيروسية حوالين الفم</label>
+              <select class="form-select" name="herpes_history">
+                <option value="لا">لا</option>
+                <option value="نعم">نعم</option>
+                <option value="مش متأكد">مش متأكد</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">تاريخ شخصي أو عائلي لسرطان الجلد</label>
+              <input type="text" class="form-control" name="skin_cancer_history" placeholder="لا / نعم — تفاصيل لو موجودة">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">عمليات تجميل أو حقن سابقة في مكان تاني</label>
+              <textarea class="form-control" name="prior_cosmetic_procedures_elsewhere" rows="2" placeholder="بوتوكس / فيلر / ليزر عند دكتور تاني قبل كده؟"></textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">استخدام حالي لمستحضرات تفتيح أو تقشير قوية</label>
+              <textarea class="form-control" name="strong_skincare_current_use" rows="2" placeholder="مثال: هيدروكينون، أحماض تقشير قوية"></textarea>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- Section: Prior laser experience (patient-reported) -->
+        <section class="card section-card mb-4">
+          <div class="card-header section-header">
+            <i class="bi bi-lightning-charge-fill section-icon"></i> خبرة سابقة بالليزر
+          </div>
+          <div class="card-body row g-3">
+            <div class="col-md-4">
+              <label class="form-label">هل سبق وعمل جلسات ليزر قبل كده؟</label>
+              <select class="form-select" name="prior_laser_experience">
+                <option value="لا">لا</option>
+                <option value="نعم">نعم</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">لو نعم، في أي منطقة؟</label>
+              <input type="text" class="form-control" name="prior_laser_area" placeholder="مثال: تحت الإبط، الوش...">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">حصل أي أعراض أو مشاكل بعد الجلسات؟</label>
+              <input type="text" class="form-control" name="prior_laser_side_effects" placeholder="مثال: احمرار طويل، تصبغات...">
+            </div>
+          </div>
+        </section>
+
+        <div class="d-flex justify-content-end gap-2 mb-5">
+          <button type="reset" class="btn btn-outline-secondary px-4">مسح الفورم</button>
+          <button type="submit" class="btn btn-brand px-4">
+            <i class="bi bi-save2 ms-1"></i> حفظ ملف المريض
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ======================= PANE 2 : PATIENT FILE ======================= -->
+    <div class="tab-pane fade" id="patient-file-pane" role="tabpanel">
+
+      <section class="card section-card mb-4">
+        <div class="card-header section-header">
+          <i class="bi bi-search section-icon"></i> ابحث عن مريض
+        </div>
+        <div class="card-body">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-8">
+              <label class="form-label">رقم الملف (ID) أو اسم المريض</label>
+              <input type="text" class="form-control" id="searchInput" placeholder="الاسم أو رقم الملف أو رقم الموبايل">
+            </div>
+            <div class="col-md-4">
+              <button class="btn btn-brand w-100" id="searchBtn"><i class="bi bi-search ms-1"></i> بحث</button>
+            </div>
+          </div>
+          <div id="searchResults" class="mt-3"></div>
+        </div>
+      </section>
+
+      <div id="patientFileArea"></div>
+
+    </div>
+
+    <!-- ======================= PANE 3 : ALL LASER SESSIONS ======================= -->
+    <div class="tab-pane fade" id="laser-overview-pane" role="tabpanel">
+      <section class="card section-card mb-4">
+        <div class="card-header section-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <span><i class="bi bi-lightning-charge-fill section-icon"></i> كل جلسات الليزر (كل المرضى)</span>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-brand" id="refreshLaserOverviewBtn"><i class="bi bi-arrow-clockwise ms-1"></i> تحديث</button>
+            <a class="btn btn-sm btn-warm" id="exportLaserCsvBtn" href="/api/laser-sessions/export.csv">
+              <i class="bi bi-download ms-1"></i> تصدير Excel (CSV)
+            </a>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="laserOverviewArea"><div class="text-muted small py-3">جاري تحميل الجلسات...</div></div>
+        </div>
+      </section>
+    </div>
+
+  </div>
+</main>
+
+<datalist id="medNames"></datalist>
+
+<footer class="text-center text-muted small py-4">
+  أداة مساعدة للطبيب — أي رأي أو تحليل من الذكاء الاصطناعي استشاري فقط ولا يغني عن التقييم الإكلينيكي المباشر.
+</footer>
+
+<!-- Templates used by JS (cloned, not shown directly) -->
+<template id="patientCardTemplate">
+  <section class="card section-card mb-4 patient-card t-patientcard">
+    <div class="card-header section-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <span><i class="bi bi-person-badge section-icon"></i> <span class="js-name"></span> <span class="badge id-badge js-id"></span></span>
+      <div class="d-flex gap-2 flex-wrap">
+        <button class="btn btn-sm btn-visit js-toggle-visit"><i class="bi bi-plus-circle ms-1"></i> إضافة زيارة/إجراء</button>
+        <button class="btn btn-sm btn-laser js-toggle-laser"><i class="bi bi-lightning-charge-fill ms-1"></i> إضافة جلسة ليزر</button>
+        <button class="btn btn-sm btn-ai js-copy-ai" title="بينسخ ملخص الملف (من غير الاسم) وبيفتح Claude، تلصقه وتسأل"><i class="bi bi-clipboard2-pulse ms-1"></i> استشر Claude (نسخ)</button>
+        <button class="btn btn-sm btn-ai js-copy-photos" style="display:none" title="بيجمّع صور العيان في صورة واحدة وينسخها — الصقها في Claude بعد النص"><i class="bi bi-images ms-1"></i> نسخ الصور</button>
+        <button class="btn btn-sm btn-ai js-ask-ai"><i class="bi bi-stars ms-1"></i> استشر الـ AI</button>
+        <button class="btn btn-sm btn-outline-danger js-delete-patient no-print"><i class="bi bi-trash3 ms-1"></i> حذف العيان</button>
+        <button class="btn btn-sm btn-outline-brand js-print-patient"><i class="bi bi-printer ms-1"></i> طباعة / PDF</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="print-header">
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Clinic logo">
+        <div>
+          <h2 class="fw-bold mb-0">عيادة الجلدية والتجميل والليزر</h2>
+          <div class="text-muted small js-print-date"></div>
+        </div>
+      </div>
+      <div class="panel t-patient">
+      <div class="panel-head"><span class="panel-ico"><i class="bi bi-person-vcard"></i></span><span>بيانات العيان والتاريخ المرضي</span></div>
+      <div class="js-med-warn-slot"></div>
+      <div class="row g-3 mb-3 patient-meta">
+        <div class="col-6 col-md-3"><span class="meta-label">السن</span><div class="js-age">—</div></div>
+        <div class="col-6 col-md-3"><span class="meta-label">النوع</span><div class="js-gender">—</div></div>
+        <div class="col-6 col-md-3"><span class="meta-label">الوزن</span><div class="js-weight">—</div></div>
+        <div class="col-6 col-md-3"><span class="meta-label">الموبايل</span><div class="js-phone">—</div></div>
+        <div class="col-6 col-md-3"><span class="meta-label">المدينة</span><div class="js-city">—</div></div>
+        <div class="col-6 col-md-3"><span class="meta-label">سجّل في</span><div class="js-created">—</div></div>
+        <div class="col-6 col-md-3"><span class="meta-label">لغة رسائل العيان</span>
+          <select class="form-select form-select-sm js-lang-pick no-print" style="max-width:9rem;"><option value="ar">عربي</option><option value="en">English</option></select></div>
+      </div>
+
+      <div class="alert alert-info-soft js-flags pre-wrap mb-3" style="display:none;"></div>
+
+      <button class="btn btn-link p-0 mb-2 js-toggle-details">عرض كل التاريخ المرضي <i class="bi bi-chevron-down"></i></button>
+      <div class="history-details js-details pre-wrap" style="display:none;"></div>
+      </div>
+
+      <!-- مواعيد ومتابعات -->
+      <div class="panel t-followups-panel">
+        <div class="panel-head">
+          <span class="panel-ico"><i class="bi bi-calendar-check"></i></span><span>مواعيد ومتابعات</span>
+        </div>
+        <form class="js-fu-form no-print row g-2 align-items-end">
+          <div class="col-12">
+            <label class="form-label">إيه المطلوب؟</label>
+            <input type="text" class="form-control" name="title" placeholder="مثال: جلسة تقشير، متابعة، بوتوكس..." data-voice>
+            <div class="quick-chips">
+              <button type="button" class="chip-btn" data-title="جلسة تقشير">تقشير</button>
+              <button type="button" class="chip-btn" data-title="جلسة ليزر">ليزر</button>
+              <button type="button" class="chip-btn" data-title="جلسة ميزوثيرابي">ميزو</button>
+              <button type="button" class="chip-btn" data-title="جلسة Microneedling / PRP">Microneedling</button>
+              <button type="button" class="chip-btn" data-title="بوتوكس / فيلر (تجديد)">بوتوكس / فيلر</button>
+              <button type="button" class="chip-btn" data-title="كشف متابعة">متابعة</button>
+            </div>
+          </div>
+          <div class="col-12 col-md-5">
+            <label class="form-label">امتى؟</label>
+            <input type="date" class="form-control" name="due_date">
+            <div class="quick-chips" data-weeks-target="due_date">
+              <button type="button" class="chip-btn" data-weeks="1">+ أسبوع</button>
+              <button type="button" class="chip-btn" data-weeks="2">+ أسبوعين</button>
+              <button type="button" class="chip-btn" data-weeks="3">+ ٣ أسابيع</button>
+              <button type="button" class="chip-btn" data-weeks="4">+ شهر</button>
+              <button type="button" class="chip-btn" data-weeks="12">+ ٣ شهور</button>
+              <button type="button" class="chip-btn" data-weeks="26">+ ٦ شهور</button>
+            </div>
+          </div>
+          <div class="col-8 col-md-5">
+            <label class="form-label">ملاحظة (اختياري)</label>
+            <input type="text" class="form-control" name="note" data-voice>
+          </div>
+          <div class="col-4 col-md-2 d-grid"><button type="submit" class="btn btn-brand"><i class="bi bi-plus-lg ms-1"></i> احجز</button></div>
+        </form>
+        <div class="js-fu-alert"></div>
+        <div class="js-fu-list mt-2"></div>
+      </div>
+
+      <!-- الأدوية والكريمات -->
+      <div class="panel t-meds">
+        <div class="panel-head">
+          <span class="panel-ico"><i class="bi bi-capsule-pill"></i></span><span>الأدوية والكريمات</span>
+          <button type="button" class="btn btn-sm btn-meds ms-auto me-0 no-print js-toggle-med-form"><i class="bi bi-plus-lg ms-1"></i> إضافة دواء</button>
+        </div>
+        <div class="js-med-warn-slot"></div>
+        <form class="js-med-form no-print" style="display:none;">
+          <div class="row g-2">
+            <div class="col-12 col-md-6">
+              <label class="form-label">اسم الدواء / الكريم <span class="text-danger">*</span></label>
+              <select class="form-select js-med-pick" aria-label="اختار الدواء"></select>
+              <input type="text" class="form-control mt-2 js-med-custom" name="name" list="medNames" autocomplete="off" placeholder="اكتب اسم الدواء" data-voice style="display:none;">
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label">النوع</label>
+              <div class="chip-group">
+                <label class="chip-radio"><input type="radio" name="kind" value="موضعي" checked><span>كريم / موضعي</span></label>
+                <label class="chip-radio"><input type="radio" name="kind" value="بالفم"><span>بالفم</span></label>
+                <label class="chip-radio"><input type="radio" name="kind" value="حقن"><span>حقن</span></label>
+                <label class="chip-radio"><input type="radio" name="kind" value="أخرى"><span>أخرى</span></label>
+              </div>
+            </div>
+            <div class="col-12 col-md-8">
+              <label class="form-label">الجرعة / طريقة الاستخدام</label>
+              <input type="text" class="form-control" name="dose" placeholder="مثال: مرة يوميًا بالليل" data-voice>
+              <div class="quick-chips">
+                <button type="button" class="chip-btn" data-fill="dose" data-value="مرة يوميًا بالليل">مرة يوميًا بالليل</button>
+                <button type="button" class="chip-btn" data-fill="dose" data-value="مرتين يوميًا">مرتين يوميًا</button>
+                <button type="button" class="chip-btn" data-fill="dose" data-value="مرة يوميًا بعد الأكل">مرة يوميًا بعد الأكل</button>
+                <button type="button" class="chip-btn" data-fill="dose" data-value="3 مرات يوميًا">3 مرات يوميًا</button>
+                <button type="button" class="chip-btn" data-fill="dose" data-value="عند اللزوم">عند اللزوم</button>
+              </div>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label">بدأ من</label>
+              <input type="date" class="form-control" name="start_date">
+            </div>
+            <div class="col-6 col-md-4 js-course-wrap" style="display:none;">
+              <label class="form-label">مدة الكورس المتوقعة</label>
+              <select class="form-select" name="course_months">
+                <option value="">مش محددة</option>
+                <option value="3">٣ شهور</option><option value="4">٤ شهور</option><option value="5">٥ شهور</option><option value="6">٦ شهور</option>
+                <option value="7">٧ شهور</option><option value="8">٨ شهور</option><option value="9">٩ شهور</option><option value="10">١٠ شهور</option><option value="12">١٢ شهر</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label">ملاحظات (اختياري)</label>
+              <input type="text" class="form-control" name="notes" data-voice>
+            </div>
+            <div class="col-12 sticky-save">
+              <button type="submit" class="btn btn-meds w-100"><i class="bi bi-save2 ms-1"></i> حفظ الدواء</button>
+            </div>
+          </div>
+        </form>
+        <div class="js-med-alert"></div>
+        <div class="js-med-list"></div>
+      </div>
+
+      <!-- Add visit form (collapsed) -->
+      <div class="panel t-visit js-add-visit-box" style="display:none;">
+        <div class="panel-head"><span class="panel-ico"><i class="bi bi-clipboard2-plus"></i></span><span>تسجيل زيارة / إجراء جديد</span></div>
+        <div class="js-med-warn-slot"></div>
+        <div id="addVisitAlert"></div>
+        <div class="repeat-bar js-visit-repeat" style="display:none;"></div>
+        <div class="voice-hint"><i class="bi bi-mic ms-1"></i> تقدر تملا الخانات بصوتك: دوس زرار المايك جنب الخانة، أو استخدم زرار المايك اللي في كيبورد الـ iPad.</div>
+        <form class="row g-2 js-visit-form">
+          <div class="col-12">
+            <label class="form-label">نوع الإجراء <span class="text-danger">*</span> <span class="small text-muted fw-normal">(تقدر تختار أكتر من إجراء في نفس الزيارة)</span></label>
+            <div class="chip-group js-visit-types">
+              <label class="chip-radio"><input type="checkbox" name="visit_type_opt" value="كشف"><span>كشف</span></label>
+              <label class="chip-radio"><input type="checkbox" name="visit_type_opt" value="ليزر"><span>ليزر</span></label>
+              <label class="chip-radio"><input type="checkbox" name="visit_type_opt" value="بوتوكس"><span>بوتوكس</span></label>
+              <label class="chip-radio"><input type="checkbox" name="visit_type_opt" value="فيلر"><span>فيلر</span></label>
+              <label class="chip-radio"><input type="checkbox" name="visit_type_opt" value="تقشير كيميائي"><span>تقشير كيميائي</span></label>
+              <label class="chip-radio"><input type="checkbox" name="visit_type_opt" value="Microneedling / PRP"><span>Microneedling / PRP</span></label>
+              <label class="chip-radio"><input type="checkbox" name="visit_type_opt" value="ميزوثيرابي / Skin Booster"><span>ميزوثيرابي / Skin Booster</span></label>
+              <label class="chip-radio"><input type="checkbox" name="visit_type_opt" value="خيوط PDO"><span>خيوط PDO</span></label>
+              <label class="chip-radio"><input type="checkbox" name="visit_type_opt" value="حقن داخل الآفة"><span>حقن داخل الآفة</span></label>
+              <label class="chip-radio"><input type="checkbox" name="visit_type_opt" value="كي / تجميد"><span>كي / تجميد</span></label>
+              <label class="chip-radio"><input type="checkbox" name="visit_type_opt" value="أخرى"><span>أخرى</span></label>
+            </div>
+          </div>
+          <div class="col-6 col-md-4">
+            <label class="form-label">التاريخ <span class="text-danger">*</span></label>
+            <input type="date" class="form-control" name="visit_date" required>
+          </div>
+          <div class="col-6 col-md-4">
+            <label class="form-label">المنطقة</label>
+            <input type="text" class="form-control" name="area" placeholder="مثال: الوش، الإبط..." data-voice>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label">عدد الجلسات</label>
+            <input type="text" class="form-control" name="sessions_count" placeholder="مثال: جلسة 3 من 6">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">التركيز / الجرعة</label>
+            <input type="text" class="form-control" name="concentration_or_dose" placeholder="مثال: 20 يونيت بوتوكس">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">مضاعفات (لو حصلت)</label>
+            <input type="text" class="form-control" name="complications" placeholder="مثال: احمرار بسيط زال خلال يومين" data-voice>
+          </div>
+          <div class="col-12">
+            <label class="form-label">ملاحظات</label>
+            <textarea class="form-control" name="notes" rows="2" data-voice></textarea>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label">ميعاد الجلسة / المتابعة الجاية <span class="small text-muted fw-normal">(اختياري — بيظهر في لوحة المتابعة)</span></label>
+            <input type="date" class="form-control" name="next_date">
+            <div class="quick-chips" data-weeks-target="next_date">
+              <button type="button" class="chip-btn" data-weeks="2">+ أسبوعين</button>
+              <button type="button" class="chip-btn" data-weeks="3">+ ٣ أسابيع</button>
+              <button type="button" class="chip-btn" data-weeks="4">+ شهر</button>
+              <button type="button" class="chip-btn" data-weeks="12">+ ٣ شهور</button>
+              <button type="button" class="chip-btn" data-weeks="26">+ ٦ شهور</button>
+            </div>
+          </div>
+          <div class="col-12 sticky-save">
+            <button type="submit" class="btn btn-brand w-100"><i class="bi bi-save2 ms-1"></i> حفظ الزيارة</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Add laser session form (collapsed) — doctor-only, detailed technical parameters -->
+      <div class="panel t-laser js-laser-box" style="display:none;">
+        <div class="panel-head"><span class="panel-ico"><i class="bi bi-lightning-charge-fill"></i></span><span>تسجيل جلسة ليزر جديدة</span></div>
+        <div class="js-med-warn-slot"></div>
+        <div id="addLaserAlert"></div>
+        <div class="repeat-bar js-laser-repeat" style="display:none;"></div>
+        <div class="voice-hint"><i class="bi bi-mic ms-1"></i> تقدر تملا الخانات بصوتك: دوس زرار المايك جنب الخانة، أو استخدم زرار المايك اللي في كيبورد الـ iPad.</div>
+        <form class="row g-2 js-laser-form">
+          <div class="col-6 col-md-3">
+            <label class="form-label">تاريخ الجلسة <span class="text-danger">*</span></label>
+            <input type="date" class="form-control" name="session_date" required>
+          </div>
+          <div class="col-6 col-md-5">
+            <label class="form-label">رقم الجلسة في الكورس</label>
+            <input type="text" class="form-control" name="session_number" placeholder="مثال: 3 من 6">
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label">درجة الألم أثناء الجلسة</label>
+            <select class="form-select" name="pain_level">
+              <option value="">اختر...</option>
+              <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+            </select>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">نوع البشرة حسب مقياس Fitzpatrick</label>
+            <div class="fitz-scale">
+              <label class="fitz-card">
+                <input type="radio" name="skin_type_fitzpatrick" value="I">
+                <span class="fitz-body"><span class="fitz-swatch" style="background:#F5D5C0;"></span><span class="fitz-label">I</span></span>
+              </label>
+              <label class="fitz-card">
+                <input type="radio" name="skin_type_fitzpatrick" value="II">
+                <span class="fitz-body"><span class="fitz-swatch" style="background:#EAC0A0;"></span><span class="fitz-label">II</span></span>
+              </label>
+              <label class="fitz-card">
+                <input type="radio" name="skin_type_fitzpatrick" value="III">
+                <span class="fitz-body"><span class="fitz-swatch" style="background:#D8A47F;"></span><span class="fitz-label">III</span></span>
+              </label>
+              <label class="fitz-card">
+                <input type="radio" name="skin_type_fitzpatrick" value="IV">
+                <span class="fitz-body"><span class="fitz-swatch" style="background:#B97D53;"></span><span class="fitz-label">IV</span></span>
+              </label>
+              <label class="fitz-card">
+                <input type="radio" name="skin_type_fitzpatrick" value="V">
+                <span class="fitz-body"><span class="fitz-swatch" style="background:#8B5A2B;"></span><span class="fitz-label">V</span></span>
+              </label>
+              <label class="fitz-card">
+                <input type="radio" name="skin_type_fitzpatrick" value="VI">
+                <span class="fitz-body"><span class="fitz-swatch" style="background:#5C3A21;"></span><span class="fitz-label">VI</span></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label">Device</label>
+            <select class="form-select" name="device" dir="ltr"></select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Indication</label>
+            <select class="form-select" name="indication" dir="ltr"></select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">المنطقة المعالجة</label>
+            <input type="text" class="form-control" name="treated_area" placeholder="مثال: الوش، تحت الإبط..." data-voice>
+          </div>
+
+          <div class="col-12">
+            <div class="lp-box" dir="ltr">
+              <div class="lp-head">
+                <span class="fw-bold">Parameters</span>
+                <span class="small text-muted">— editable, remembered for next time</span>
+                <span class="ms-auto d-flex gap-2">
+                  <button type="button" class="chip-btn js-lp-last">Use last settings</button>
+                  <button type="button" class="chip-btn js-lp-add">+ Add parameter</button>
+                </span>
+              </div>
+              <div class="lp-grid js-lp-grid"></div>
+            </div>
+            <input type="hidden" name="params_json">
+            <input type="hidden" name="energy_fluence"><input type="hidden" name="pulse_duration">
+            <input type="hidden" name="spot_size"><input type="hidden" name="cooling_system">
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">رد فعل الجلد وقت الجلسة</label>
+            <input type="text" class="form-control" name="skin_reaction" placeholder="مثال: احمرار خفيف متوقع" data-voice>
+            <div class="quick-chips" data-target="skin_reaction">
+              <button type="button" class="chip-btn" data-fill="لا يوجد" data-mode="replace">لا يوجد</button>
+              <button type="button" class="chip-btn" data-fill="احمرار خفيف">احمرار خفيف</button>
+              <button type="button" class="chip-btn" data-fill="احمرار وتورم خفيف">احمرار وتورم خفيف</button>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">الأعراض الجانبية بعد الجلسة</label>
+            <input type="text" class="form-control" name="side_effects" placeholder="مثال: ورم بسيط زال خلال يوم" data-voice>
+            <div class="quick-chips" data-target="side_effects">
+              <button type="button" class="chip-btn" data-fill="لا يوجد" data-mode="replace">لا يوجد</button>
+            </div>
+          </div>
+
+          <div class="col-md-5">
+            <label class="form-label">الجلسة القادمة المتوقعة</label>
+            <input type="date" class="form-control" name="next_session_date">
+            <div class="quick-chips" data-weeks-target="next_session_date">
+              <button type="button" class="chip-btn" data-weeks="2">+ أسبوعين</button>
+              <button type="button" class="chip-btn" data-weeks="4">+ ٤ أسابيع</button>
+              <button type="button" class="chip-btn" data-weeks="6">+ ٦ أسابيع</button>
+              <button type="button" class="chip-btn" data-weeks="8">+ ٨ أسابيع</button>
+            </div>
+          </div>
+          <div class="col-md-7">
+            <label class="form-label">ملاحظات حرة</label>
+            <textarea class="form-control" name="notes" rows="2" data-voice></textarea>
+          </div>
+
+          <div class="col-12 sticky-save">
+            <button type="submit" class="btn btn-brand w-100"><i class="bi bi-save2 ms-1"></i> حفظ جلسة الليزر</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- AI panel -->
+      <div class="panel t-ai js-ai-box" style="display:none;">
+        <div class="panel-head"><span class="panel-ico"><i class="bi bi-stars"></i></span><span>استشارة الذكاء الاصطناعي</span></div>
+        <div class="input-group mb-2">
+          <input type="text" class="form-control js-ai-question" placeholder="اسأل سؤال محدد (اختياري) — مثلاً: هل آمن أعمل ليزر دلوقتي؟">
+          <button class="btn btn-warm js-ai-send"><i class="bi bi-send ms-1"></i> إرسال</button>
+        </div>
+        <div class="js-ai-result"></div>
+      </div>
+
+      <div class="panel t-laser-list">
+        <div class="panel-head">
+          <span class="panel-ico"><i class="bi bi-lightning-charge-fill"></i></span><span>جلسات الليزر</span>
+          <label class="btn btn-sm btn-outline-laser mb-0 ms-auto me-0 no-print"><i class="bi bi-file-earmark-arrow-down ms-1"></i> استيراد جلسات من ملف
+            <input type="file" class="d-none js-laser-import" accept=".json,application/json">
+          </label>
+        </div>
+        <div class="js-laser-list"></div>
+      </div>
+
+      <div class="panel t-visit-list">
+        <div class="panel-head"><span class="panel-ico"><i class="bi bi-clock-history"></i></span><span>الإجراءات والزيارات</span></div>
+        <div class="js-timeline timeline"></div>
+      </div>
+
+      <div class="panel t-photos no-print photos-section">
+        <div class="panel-head"><span class="panel-ico"><i class="bi bi-images"></i></span><span>الصور والمستندات</span></div>
+        <form class="row g-2 align-items-end js-photo-form">
+          <div class="col-12 col-md-3">
+            <label class="form-label">نوع الصورة</label>
+            <select class="form-select" name="kind">
+              <option value="case">صورة حالة (قبل / بعد)</option>
+              <option value="laser_sheet">ورقة جلسات ليزر</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label">تعليق (اختياري)</label>
+            <input type="text" class="form-control" name="caption" placeholder="مثال: قبل الجلسة الأولى" data-voice>
+          </div>
+          <div class="col-8 col-md-3">
+            <label class="form-label">الصورة</label>
+            <input type="file" class="form-control" name="file" accept="image/*" required>
+          </div>
+          <div class="col-4 col-md-2 d-grid">
+            <button type="submit" class="btn btn-brand"><i class="bi bi-cloud-arrow-up ms-1"></i> رفع</button>
+          </div>
+        </form>
+        <div class="small text-muted mt-1 js-photo-hint" style="display:none;"><i class="bi bi-info-circle ms-1"></i> ورقة جلسات ليزر: ابعت نفس الصورة لـ Claude في الشات، وهيطلعلك ملف جلسات تستورده بزرار «استيراد جلسات» تحت.</div>
+        <div class="js-photo-alert mt-2"></div>
+        <div class="photo-grid js-photo-grid"></div>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/voice.js', v=asset_v('js/voice.js')) }}"></script>
+<script src="{{ url_for('static', filename='js/aftercare.js', v=asset_v('js/aftercare.js')) }}"></script>
+<script src="{{ url_for('static', filename='js/aftercare_en.js', v=asset_v('js/aftercare_en.js')) }}"></script>
+<script src="{{ url_for('static', filename='js/laser_params.js', v=asset_v('js/laser_params.js')) }}"></script>
+<script src="{{ url_for('static', filename='js/app.js', v=asset_v('js/app.js')) }}"></script>
+<script src="{{ url_for('static', filename='js/ai.js', v=asset_v('js/ai.js')) }}"></script>
+</body>
+</html>

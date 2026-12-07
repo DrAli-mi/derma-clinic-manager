@@ -1,0 +1,7 @@
+.env
+clinic.db
+*.db
+patient_uploads/
+__pycache__/
+*.pyc
+.DS_Store
